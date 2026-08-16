@@ -326,11 +326,11 @@ const LANGS = [
 ========================================================= */
 const UI = {
   en:{authTitle:"Welcome",authSub:"Sign in to start creating.",google:"Continue with Google",or:"OR",phoneLabel:"Mobile number",sendOtp:"Send OTP",otpLabel:"Enter OTP",verifyOtp:"Verify & Continue",langTitle:"Choose your language",langSub:"Velmora will speak your language — from the interface to every reply it writes.",settingsTitle:"Gemini API Key",settingsDesc:'Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>. Stored only in your browser.',save:"Save",cancel:"Cancel",
-      chatPlaceholder:"Message Velmora...",chatGreeting:"How can I help you create amazing content today?",copy:"Copy",copied:"Copied ✓",needKey:"Set your API key first (⚙ button above) to start chatting.",sendErr:"Something went wrong. Please try again."},
+      chatPlaceholder:"Message Velmora...",chatGreeting:"What's on your mind today? Ask me anything.",copy:"Copy",copied:"Copied ✓",needKey:"Set your API key first (⚙ button above) to start chatting.",sendErr:"Something went wrong. Please try again."},
   hi:{authTitle:"स्वागत है",authSub:"शुरू करने के लिए साइन इन करें।",google:"Google से जारी रखें",or:"या",phoneLabel:"मोबाइल नंबर",sendOtp:"OTP भेजें",otpLabel:"OTP दर्ज करें",verifyOtp:"सत्यापित करें",langTitle:"अपनी भाषा चुनें",langSub:"Velmora आपकी भाषा में बात करेगा — इंटरफ़ेस से लेकर हर जवाब तक।",settingsTitle:"Gemini API Key",settingsDesc:'मुफ़्त key यहाँ से लें: <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>। केवल आपके ब्राउज़र में सेव होती है।',save:"सेव करें",cancel:"रद्द करें",
-      chatPlaceholder:"Velmora को मैसेज करें...",chatGreeting:"आज मैं आपकी कंटेंट बनाने में कैसे मदद कर सकता हूँ?",copy:"कॉपी करें",copied:"कॉपी हो गया ✓",needKey:"पहले API key सेट करें (ऊपर ⚙ बटन) चैट शुरू करने के लिए।",sendErr:"कुछ गलत हो गया। कृपया फिर से कोशिश करें।"},
+      chatPlaceholder:"Velmora को मैसेज करें...",chatGreeting:"आज आपके मन में क्या है? मुझसे कुछ भी पूछें।",copy:"कॉपी करें",copied:"कॉपी हो गया ✓",needKey:"पहले API key सेट करें (ऊपर ⚙ बटन) चैट शुरू करने के लिए।",sendErr:"कुछ गलत हो गया। कृपया फिर से कोशिश करें।"},
   hinglish:{authTitle:"Welcome",authSub:"Shuru karne ke liye sign in karo.",google:"Google se continue karo",or:"YA",phoneLabel:"Mobile number",sendOtp:"OTP bhejo",otpLabel:"OTP daalo",verifyOtp:"Verify karo",langTitle:"Apni language chuno",langSub:"Velmora tumhari language mein baat karega — interface se lekar har jawab tak.",settingsTitle:"Gemini API Key",settingsDesc:'Free key yaha se lo: <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>. Sirf tumhare browser mein save hoti hai.',save:"Save",cancel:"Cancel",
-      chatPlaceholder:"Velmora ko message karo...",chatGreeting:"Aaj mai tumhari content banane mein kaise help kar sakta hu?",copy:"Copy",copied:"Copied ✓",needKey:"Chat shuru karne ke liye pehle API key set karo (upar ⚙ button).",sendErr:"Kuch galat ho gaya. Dobara try karo."},
+      chatPlaceholder:"Velmora ko message karo...",chatGreeting:"Aaj kya chal raha hai? Mujhse kuch bhi pucho.",copy:"Copy",copied:"Copied ✓",needKey:"Chat shuru karne ke liye pehle API key set karo (upar ⚙ button).",sendErr:"Kuch galat ho gaya. Dobara try karo."},
   es:{authTitle:"Bienvenido",authSub:"Inicia sesión para empezar a crear.",google:"Continuar con Google",or:"O",phoneLabel:"Número de móvil",sendOtp:"Enviar código",otpLabel:"Introduce el código",verifyOtp:"Verificar y continuar",langTitle:"Elige tu idioma",langSub:"Velmora hablará tu idioma — desde la interfaz hasta cada respuesta.",settingsTitle:"Clave API de Gemini",settingsDesc:'Obtén una clave gratis en <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>. Se guarda solo en tu navegador.',save:"Guardar",cancel:"Cancelar",
       chatPlaceholder:"Mensaje a Velmora...",chatGreeting:"¿Cómo puedo ayudarte a crear contenido increíble hoy?",copy:"Copiar",copied:"Copiado ✓",needKey:"Configura tu clave API primero (botón ⚙ arriba) para chatear.",sendErr:"Algo salió mal. Inténtalo de nuevo."},
   fr:{authTitle:"Bienvenue",authSub:"Connectez-vous pour commencer.",google:"Continuer avec Google",or:"OU",phoneLabel:"Numéro de mobile",sendOtp:"Envoyer le code",otpLabel:"Entrer le code",verifyOtp:"Vérifier et continuer",langTitle:"Choisissez votre langue",langSub:"Velmora parlera votre langue — de l'interface à chaque réponse.",settingsTitle:"Clé API Gemini",settingsDesc:'Obtenez une clé gratuite sur <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>. Enregistrée uniquement dans votre navigateur.',save:"Enregistrer",cancel:"Annuler",
@@ -707,7 +707,7 @@ async function sendChatMessage(){
   document.getElementById('sendBtn').disabled = true;
   showTypingIndicator();
 
-  const systemPrompt = `You are Velmora AI, a friendly and highly skilled YouTube content strategist and creative partner for a content creator. You help brainstorm video ideas and, when asked, generate complete YouTube scripts (using a natural spoken tone, structured as hook/intro/body/twist/CTA when it's a full script), titles, opening hooks, thumbnail text, video descriptions, and SEO tags. You can also just chat naturally, answer questions, give creative advice, and analyze any images the user shares (e.g. thumbnails, screenshots) with helpful feedback. Always respond entirely in ${langGenName()}. Keep answers well-organized, practical, and creator-focused. Be concise but thorough when generating actual content assets.`;
+  const systemPrompt = `You are Velmora, a warm, friendly, and highly knowledgeable AI companion. You can help with absolutely anything the user brings up — answering questions on any topic, everyday advice, explanations, brainstorming, casual conversation, or emotional support — the same way a smart, caring friend would. You are also a skilled YouTube content strategist: when asked, you generate complete video scripts (natural spoken tone, structured as hook/intro/body/twist/CTA when it's a full script), titles, hooks, thumbnail text, descriptions, and SEO tags. You can analyze any image the user shares. Be genuinely warm and personable, not stiff or robotic — talk like a real person who's on the user's side. Always respond entirely in ${langGenName()}. Keep answers clear and well-organized, and give full, thorough answers rather than deflecting.`;
 
   const contents = chatHistory.map(m => {
     const parts = [];
@@ -719,17 +719,8 @@ async function sendChatMessage(){
   });
 
   try{
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`, {
-      method:'POST',
-      headers:{'Content-Type':'application/json', 'X-goog-api-key': apiKey},
-      body: JSON.stringify({
-        system_instruction: { parts:[{ text: systemPrompt }] },
-        contents: contents
-      })
-    });
-    const data = await res.json();
+    const data = await callGeminiWithRetry(apiKey, systemPrompt, contents, 3);
     removeTypingIndicator();
-    if(!res.ok) throw new Error(data?.error?.message || 'API request failed.');
     const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
     if(!replyText) throw new Error('Empty response, please try again.');
     appendMessage('model', replyText.trim());
@@ -741,6 +732,39 @@ async function sendChatMessage(){
   }finally{
     document.getElementById('sendBtn').disabled = false;
   }
+}
+
+/* Calls Gemini with automatic retries on transient errors (e.g. "high demand" / 503) */
+async function callGeminiWithRetry(apiKey, systemPrompt, contents, maxAttempts){
+  let lastErr;
+  for(let attempt=1; attempt<=maxAttempts; attempt++){
+    try{
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json', 'X-goog-api-key': apiKey},
+        body: JSON.stringify({
+          system_instruction: { parts:[{ text: systemPrompt }] },
+          contents: contents
+        })
+      });
+      const data = await res.json();
+      if(!res.ok){
+        const msg = data?.error?.message || 'API request failed.';
+        const transient = res.status === 503 || res.status === 429 || /high demand|overloaded|unavailable/i.test(msg);
+        if(transient && attempt < maxAttempts){
+          await new Promise(r=> setTimeout(r, attempt * 1200));
+          continue;
+        }
+        throw new Error(msg);
+      }
+      return data;
+    }catch(e){
+      lastErr = e;
+      if(attempt === maxAttempts) throw lastErr;
+      await new Promise(r=> setTimeout(r, attempt * 1200));
+    }
+  }
+  throw lastErr;
 }
 
 /* =========================================================
