@@ -102,6 +102,42 @@
   .chat-messages{
     flex:1; overflow-y:auto; padding:18px 14px 10px; display:flex; flex-direction:column; gap:14px;
   }
+
+  /* ===== Glowing orb hero (shown before first user message) ===== */
+  .orb-hero{display:flex; flex-direction:column; align-items:center; text-align:center; padding:10vh 20px 30px; flex:1;}
+  .orb{
+    width:88px; height:88px; border-radius:50%; margin-bottom:26px;
+    background:radial-gradient(circle at 35% 30%, #ff8a75, var(--signal) 55%, #7a1f16 100%);
+    box-shadow:0 0 40px 6px rgba(228,72,58,0.55), 0 0 90px 20px rgba(228,72,58,0.25);
+    animation:orbPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes orbPulse{
+    0%,100%{ box-shadow:0 0 40px 6px rgba(228,72,58,0.55), 0 0 90px 20px rgba(228,72,58,0.25); transform:scale(1); }
+    50%{ box-shadow:0 0 55px 10px rgba(228,72,58,0.75), 0 0 110px 26px rgba(228,72,58,0.35); transform:scale(1.04); }
+  }
+  .orb-hero .hello-line{color:var(--paper-dim); font-size:14px; margin-bottom:6px;}
+  .orb-hero .help-line{font-family:'Bebas Neue',sans-serif; font-size:clamp(24px,6vw,32px); letter-spacing:0.3px; line-height:1.15;}
+
+  /* ===== Photo preview + attach/mic buttons ===== */
+  .photo-preview-bar{display:none; padding:0 14px 8px; align-items:center; gap:10px;}
+  .photo-preview-bar.show{display:flex;}
+  .photo-preview-bar img{width:52px; height:52px; object-fit:cover; border-radius:9px; border:1px solid var(--line);}
+  .photo-preview-bar .remove-photo{
+    background:var(--ink-2); border:1px solid var(--line); color:var(--paper-dim);
+    width:26px; height:26px; border-radius:50%; font-size:13px; cursor:pointer;
+  }
+  .attach-btn, .mic-btn{
+    flex-shrink:0; width:40px; height:40px; border-radius:50%; background:var(--ink-2); border:1px solid var(--line);
+    color:var(--paper-dim); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .attach-btn:hover, .mic-btn:hover{border-color:var(--gold); color:var(--gold);}
+  .mic-btn.listening{background:var(--signal); border-color:var(--signal); color:#fff; animation:orbPulse 1.4s ease-in-out infinite;}
+  .speak-btn{
+    font-family:'Space Mono',monospace; font-size:10.5px; background:transparent; border:1px solid var(--line);
+    color:var(--paper-dim); padding:4px 9px; border-radius:6px; cursor:pointer;
+  }
+  .speak-btn:hover, .speak-btn.speaking{border-color:var(--gold); color:var(--gold);}
+  .msg-image{max-width:220px; border-radius:12px; margin-bottom:8px; display:block;}
   .msg-row{display:flex; gap:10px; max-width:100%;}
   .msg-row.user{justify-content:flex-end;}
   .msg-row.ai{justify-content:flex-start;}
@@ -223,8 +259,16 @@
   <div class="chat-messages" id="chatMessages"></div>
   <div class="err-banner hidden" id="chatErrBanner"></div>
 
+  <div class="photo-preview-bar" id="photoPreviewBar">
+    <img id="photoPreviewImg" src="" alt="">
+    <button class="remove-photo" onclick="removeSelectedPhoto()">✕</button>
+  </div>
+
   <div class="chat-input-bar">
+    <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="handlePhotoSelect(event)">
+    <button class="attach-btn" onclick="document.getElementById('photoInput').click()" title="Attach photo">📎</button>
     <textarea id="chatInput" rows="1" placeholder="" onkeydown="handleChatKeydown(event)" oninput="autoGrow(this)"></textarea>
+    <button class="mic-btn" id="micBtn" onclick="toggleVoiceInput()" title="Speak">🎤</button>
     <button class="send-btn" id="sendBtn" onclick="sendChatMessage()">➤</button>
   </div>
 </div>
@@ -313,9 +357,20 @@ function t(key){
 
 let currentLang = 'en';
 let confirmationResult = null;
-let chatHistory = []; // {role:'user'|'model', text:string}
+let chatHistory = []; // {role:'user'|'model', text:string, image?:{mime,data}}
+let heroActive = true;
+let selectedPhoto = null; // {mime, data (base64 no prefix), dataUrl}
+let recognizing = false;
+let recognizer = null;
 
 function langGenName(){ return LANGS.find(l=>l.code===currentLang).genName; }
+
+// Maps our language codes to speech API BCP-47 locales
+const SPEECH_LOCALES = {
+  en:'en-US', hi:'hi-IN', hinglish:'hi-IN', es:'es-ES', fr:'fr-FR', ar:'ar-SA',
+  pt:'pt-PT', de:'de-DE', id:'id-ID', ja:'ja-JP', ru:'ru-RU', zh:'zh-CN'
+};
+function speechLocale(){ return SPEECH_LOCALES[currentLang] || 'en-US'; }
 
 /* =========================================================
    AUTH
@@ -444,37 +499,76 @@ function applyStaticTranslations(){
 function startFreshChat(){
   const user = auth.currentUser;
   const name = (user && (user.displayName || (user.email ? user.email.split('@')[0] : null) || user.phoneNumber)) || '';
-  const greeting = (name ? name + '! ' : '') + t('chatGreeting');
-  chatHistory = [];
-  document.getElementById('chatMessages').innerHTML = '';
-  appendMessage('model', greeting, false);
+  chatHistory = [{role:'model', text:t('chatGreeting')}];
+  heroActive = true;
+  renderOrbHero(name);
 }
 
-function appendMessage(role, text, addToHistory=true){
-  if(addToHistory) chatHistory.push({role, text});
+function renderOrbHero(name){
+  const container = document.getElementById('chatMessages');
+  container.innerHTML = `
+    <div class="orb-hero" id="orbHero">
+      <div class="orb"></div>
+      <div class="hello-line">${name ? 'Hello, ' + escapeHtml(name) + '!' : ''}</div>
+      <div class="help-line">${escapeHtml(t('chatGreeting'))}</div>
+    </div>`;
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function switchFromHeroToChatView(){
+  if(!heroActive) return;
+  heroActive = false;
+  const container = document.getElementById('chatMessages');
+  container.innerHTML = '';
+  // replay existing history (the initial greeting) as a normal bubble
+  chatHistory.forEach(m=>{
+    renderBubble(m.role, m.text, m.image ? m.image.dataUrl : null);
+  });
+}
+
+function appendMessage(role, text, addToHistory=true, imageDataUrl=null){
+  if(heroActive) switchFromHeroToChatView();
+  if(addToHistory) chatHistory.push({role, text, image: imageDataUrl ? {dataUrl: imageDataUrl, mime: selectedPhoto?.mime, data: selectedPhoto?.data} : undefined});
+  renderBubble(role, text, imageDataUrl);
+}
+
+function renderBubble(role, text, imageDataUrl){
   const container = document.getElementById('chatMessages');
   const row = document.createElement('div');
   row.className = 'msg-row ' + (role==='user' ? 'user':'ai');
-
-  const bubbleWrap = document.createElement('div');
-  bubbleWrap.style.maxWidth = '100%';
-
-  let innerHtml = '';
-  if(role === 'ai' || role === 'model'){
-    innerHtml += `<div class="avatar-ai">✨</div>`;
-  }
   row.innerHTML = (role==='model' ? `<div class="avatar-ai">✨</div>` : '') + `<div class="msg-bubble"></div>`;
-  row.querySelector('.msg-bubble').textContent = text;
+  const bubble = row.querySelector('.msg-bubble');
+  if(imageDataUrl){
+    const img = document.createElement('img');
+    img.className = 'msg-image';
+    img.src = imageDataUrl;
+    bubble.appendChild(img);
+  }
+  const textNode = document.createElement('span');
+  textNode.textContent = text;
+  bubble.appendChild(textNode);
   container.appendChild(row);
 
   if(role === 'model'){
     const actions = document.createElement('div');
     actions.className = 'msg-actions';
-    const btn = document.createElement('button');
-    btn.className = 'copy-msg-btn';
-    btn.textContent = t('copy');
-    btn.onclick = ()=> copyMessageText(text, btn);
-    actions.appendChild(btn);
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'copy-msg-btn';
+    copyBtn.textContent = t('copy');
+    copyBtn.onclick = ()=> copyMessageText(text, copyBtn);
+    actions.appendChild(copyBtn);
+
+    const speakBtn = document.createElement('button');
+    speakBtn.className = 'speak-btn';
+    speakBtn.textContent = '🔊';
+    speakBtn.onclick = ()=> speakText(text, speakBtn);
+    actions.appendChild(speakBtn);
+
     container.appendChild(actions);
   }
 
@@ -490,6 +584,83 @@ async function copyMessageText(text, btn){
     btn.classList.add('copied');
     setTimeout(()=>{ btn.textContent = original; btn.classList.remove('copied'); }, 1500);
   }catch(e){}
+}
+
+/* =========================================================
+   PHOTO ATTACH
+========================================================= */
+function handlePhotoSelect(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const dataUrl = reader.result;
+    const base64 = dataUrl.split(',')[1];
+    selectedPhoto = { mime: file.type, data: base64, dataUrl };
+    document.getElementById('photoPreviewImg').src = dataUrl;
+    document.getElementById('photoPreviewBar').classList.add('show');
+  };
+  reader.readAsDataURL(file);
+}
+function removeSelectedPhoto(){
+  selectedPhoto = null;
+  document.getElementById('photoInput').value = '';
+  document.getElementById('photoPreviewBar').classList.remove('show');
+}
+
+/* =========================================================
+   VOICE INPUT (speech-to-text)
+========================================================= */
+function toggleVoiceInput(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRecognition){
+    alert('Voice input is not supported in this browser. Try Chrome.');
+    return;
+  }
+  const micBtn = document.getElementById('micBtn');
+
+  if(recognizing){
+    recognizer.stop();
+    return;
+  }
+
+  recognizer = new SpeechRecognition();
+  recognizer.lang = speechLocale();
+  recognizer.interimResults = false;
+  recognizer.maxAlternatives = 1;
+
+  recognizer.onstart = ()=>{ recognizing = true; micBtn.classList.add('listening'); };
+  recognizer.onend = ()=>{ recognizing = false; micBtn.classList.remove('listening'); };
+  recognizer.onerror = ()=>{ recognizing = false; micBtn.classList.remove('listening'); };
+  recognizer.onresult = (e)=>{
+    const transcript = e.results[0][0].transcript;
+    const input = document.getElementById('chatInput');
+    input.value = (input.value ? input.value + ' ' : '') + transcript;
+    autoGrow(input);
+  };
+
+  recognizer.start();
+}
+
+/* =========================================================
+   TEXT-TO-SPEECH (audio reply)
+========================================================= */
+function speakText(text, btn){
+  if(!('speechSynthesis' in window)){
+    alert('Audio playback is not supported in this browser.');
+    return;
+  }
+  if(speechSynthesis.speaking){
+    speechSynthesis.cancel();
+    document.querySelectorAll('.speak-btn.speaking').forEach(b=>b.classList.remove('speaking'));
+    if(btn && btn.classList.contains('speaking')) return; // was already speaking this one -> just stop
+  }
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = speechLocale();
+  utter.onstart = ()=> btn && btn.classList.add('speaking');
+  utter.onend = ()=> btn && btn.classList.remove('speaking');
+  utter.onerror = ()=> btn && btn.classList.remove('speaking');
+  speechSynthesis.speak(utter);
 }
 
 function autoGrow(el){
@@ -526,20 +697,26 @@ async function sendChatMessage(){
 
   const apiKey = localStorage.getItem('velmora_gemini_key');
   if(!apiKey){ errBanner.textContent = t('needKey'); errBanner.classList.remove('hidden'); return; }
-  if(!text) return;
+  if(!text && !selectedPhoto) return;
 
-  appendMessage('user', text);
+  const photoForThisMessage = selectedPhoto;
+  appendMessage('user', text || '📷', true, photoForThisMessage ? photoForThisMessage.dataUrl : null);
   input.value = '';
   autoGrow(input);
+  removeSelectedPhoto();
   document.getElementById('sendBtn').disabled = true;
   showTypingIndicator();
 
-  const systemPrompt = `You are Velmora AI, a friendly and highly skilled YouTube content strategist and creative partner for a content creator. You help brainstorm video ideas and, when asked, generate complete YouTube scripts (using a natural spoken tone, structured as hook/intro/body/twist/CTA when it's a full script), titles, opening hooks, thumbnail text, video descriptions, and SEO tags. You can also just chat naturally, answer questions, and give creative advice. Always respond entirely in ${langGenName()}. Keep answers well-organized, practical, and creator-focused. Be concise but thorough when generating actual content assets.`;
+  const systemPrompt = `You are Velmora AI, a friendly and highly skilled YouTube content strategist and creative partner for a content creator. You help brainstorm video ideas and, when asked, generate complete YouTube scripts (using a natural spoken tone, structured as hook/intro/body/twist/CTA when it's a full script), titles, opening hooks, thumbnail text, video descriptions, and SEO tags. You can also just chat naturally, answer questions, give creative advice, and analyze any images the user shares (e.g. thumbnails, screenshots) with helpful feedback. Always respond entirely in ${langGenName()}. Keep answers well-organized, practical, and creator-focused. Be concise but thorough when generating actual content assets.`;
 
-  const contents = chatHistory.map(m => ({
-    role: m.role === 'user' ? 'user' : 'model',
-    parts: [{text: m.text}]
-  }));
+  const contents = chatHistory.map(m => {
+    const parts = [];
+    if(m.image && m.image.data && m.image.mime){
+      parts.push({ inline_data: { mime_type: m.image.mime, data: m.image.data } });
+    }
+    parts.push({text: m.text});
+    return { role: m.role === 'user' ? 'user' : 'model', parts };
+  });
 
   try{
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`, {
@@ -558,8 +735,7 @@ async function sendChatMessage(){
     appendMessage('model', replyText.trim());
   }catch(err){
     removeTypingIndicator();
-    chatHistory.pop(); // remove the user message that failed to get a response, so retry doesn't duplicate context oddly
-    chatHistory.push({role:'user', text: text}); // keep it, just don't add broken assistant turn
+    chatHistory.pop(); // remove the failed turn so retry doesn't duplicate broken context
     errBanner.textContent = t('sendErr') + ' (' + err.message + ')';
     errBanner.classList.remove('hidden');
   }finally{
