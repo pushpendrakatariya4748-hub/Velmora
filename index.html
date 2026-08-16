@@ -83,7 +83,7 @@
   .lang-card .eng{font-size:11px; color:var(--paper-dim); margin-top:2px;}
 
   /* ===== CHAT SCREEN ===== */
-  #chatScreen{display:none; height:100vh; flex-direction:column;}
+  #chatScreen{display:none; height:100vh; height:100dvh; flex-direction:column;}
 
   .chat-header{
     flex-shrink:0; display:flex; align-items:center; justify-content:space-between;
@@ -756,6 +756,16 @@ function saveApiKey(){
   if(val) localStorage.setItem('velmora_gemini_key', val);
   closeSettings();
 }
+
+/* Fix mobile viewport height (address bar hides bottom input bar otherwise) */
+function setRealViewportHeight(){
+  document.documentElement.style.setProperty('--real-vh', window.innerHeight + 'px');
+  const cs = document.getElementById('chatScreen');
+  if(cs) cs.style.height = window.innerHeight + 'px';
+}
+window.addEventListener('resize', setRealViewportHeight);
+window.addEventListener('orientationchange', setRealViewportHeight);
+setRealViewportHeight();
 
 /* Register service worker so the browser offers "Add to Home Screen" / Install */
 if('serviceWorker' in navigator){
